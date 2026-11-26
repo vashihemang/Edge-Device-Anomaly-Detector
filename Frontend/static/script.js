@@ -263,6 +263,18 @@ document.addEventListener('DOMContentLoaded', () => {
       // SOCKET.IO CONNECTION
       const socket = io();
 
+      socket.on('new_device_connected', (d) => {
+        let box = document.getElementById('toastBox');
+        if (!box) { box = document.createElement('div'); box.id = 'toastBox'; document.body.appendChild(box); }
+        const t = document.createElement('div');
+        t.className = 'toast';
+        const esc = (v) => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+        t.innerHTML = '<b>📶 New device connected</b><span>' + esc(d.name || d.device_name || 'Unknown Device') +
+                      '</span><small>IP: ' + esc(d.ip) + (d.mac ? ' · ' + esc(d.mac) : '') + '</small>';
+        box.appendChild(t);
+        setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, 7000);
+      });
+
       socket.on('normal_traffic', (data) => {
         pushPoint(trafficData, data.chart_value);
         pushPoint(threatData, currentThreatLevel);

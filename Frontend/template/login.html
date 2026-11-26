@@ -2,211 +2,195 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>EdgeGuard AI — Secure Access</title>
+<title>EdgeGuard AI — Sign in</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
   :root{
-    --bg: #0a0e17;
-    --panel: #111827;
-    --panel-border: #1f2937;
-    --text: #e5e9f0;
-    --text-dim: #7b8494;
-    --blue: #3b82f6;
-    --cyan: #38bdf8;
-    --red: #f43f5e;
-    --green: #22c55e;
+    --bg:#0a0e17; --panel:#111827; --line:#1f2937; --text:#e5e9f0; --dim:#7b8494;
+    --blue:#3b82f6; --cyan:#38bdf8; --red:#f43f5e; --green:#22c55e;
   }
   *{ box-sizing:border-box; margin:0; padding:0; }
   html,body{ height:100%; }
   body{
-    background: radial-gradient(circle at 20% 10%, #10192e 0%, var(--bg) 55%);
-    color: var(--text);
-    font-family:'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    background:var(--bg); color:var(--text);
+    font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;
+    display:grid; grid-template-columns:1.15fr 1fr; min-height:100vh;
+  }
+
+  /* ---------- Left: illustration ---------- */
+  .art{
+    position:relative; overflow:hidden;
+    background:radial-gradient(circle at 50% 45%, #14264a 0%, #0b1224 55%, #080c16 100%);
+    display:flex; flex-direction:column; justify-content:space-between;
+    padding:40px 48px;
+    border-right:1px solid var(--line);
+  }
+  .art-brand{ display:flex; align-items:center; gap:10px; z-index:2; }
+  .art-brand .logo{
+    width:34px; height:34px; border-radius:8px;
+    background:linear-gradient(135deg,var(--blue),var(--cyan));
     display:flex; align-items:center; justify-content:center;
-    min-height:100vh;
-    overflow:hidden;
-    position:relative;
+    box-shadow:0 0 16px rgba(59,130,246,.55);
   }
+  .art-brand .logo svg{ width:18px; height:18px; fill:#fff; }
+  .art-brand span{ font-size:17px; font-weight:600; }
+  .art svg.scene{ position:absolute; inset:0; width:100%; height:100%; }
+  .art-copy{ position:relative; z-index:2; max-width:420px; }
+  .art-copy h2{ font-size:26px; line-height:1.25; font-weight:600; margin-bottom:10px; }
+  .art-copy p{ font-size:14px; line-height:1.6; color:var(--dim); }
 
-  /* ---------- Ambient grid + glow background ---------- */
-  .grid-bg{
-    position:absolute; inset:0;
-    background-image:
-      linear-gradient(rgba(59,130,246,0.06) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(59,130,246,0.06) 1px, transparent 1px);
-    background-size:42px 42px;
-    mask-image: radial-gradient(circle at 50% 40%, #000 10%, transparent 70%);
-    animation: drift 30s linear infinite;
-  }
-  @keyframes drift{ from{ background-position:0 0,0 0; } to{ background-position:420px 0,0 420px; } }
+  .orbit{ transform-origin:300px 330px; animation:spin 46s linear infinite; }
+  .orbit.slow{ animation-duration:70s; animation-direction:reverse; }
+  .node{ transform-box:fill-box; transform-origin:center; animation:spinrev 46s linear infinite; }
+  .orbit.slow .node{ animation-duration:70s; animation-direction:reverse; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  @keyframes spinrev{ to{ transform:rotate(-360deg); } }
+  .ping{ transform-box:fill-box; transform-origin:center; animation:ping 3.2s ease-out infinite; }
+  .ping.d2{ animation-delay:1.6s; }
+  @keyframes ping{ 0%{ transform:scale(.6); opacity:.7; } 100%{ transform:scale(2.4); opacity:0; } }
+  .threat{ animation:blink 1.8s ease-in-out infinite; }
+  @keyframes blink{ 0%,100%{ opacity:1; } 50%{ opacity:.25; } }
 
-  .glow-orb{
-    position:absolute; width:520px; height:520px; border-radius:50%;
-    background: radial-gradient(circle, rgba(59,130,246,0.22), transparent 70%);
-    top:-160px; left:-120px;
-    animation: float1 9s ease-in-out infinite;
-    filter: blur(10px);
-  }
-  .glow-orb.red{
-    background: radial-gradient(circle, rgba(244,63,94,0.16), transparent 70%);
-    top:auto; bottom:-180px; right:-140px; left:auto;
-    animation: float2 11s ease-in-out infinite;
-  }
-  @keyframes float1{ 0%,100%{ transform:translate(0,0); } 50%{ transform:translate(30px,20px); } }
-  @keyframes float2{ 0%,100%{ transform:translate(0,0); } 50%{ transform:translate(-25px,-15px); } }
+  /* ---------- Right: form ---------- */
+  .form-side{ display:flex; align-items:center; justify-content:center; padding:32px 24px; }
+  .card{ width:100%; max-width:380px; animation:cardIn .5s ease; }
+  @keyframes cardIn{ from{ opacity:0; transform:translateY(12px); } to{ opacity:1; transform:none; } }
+  .card h1{ font-size:24px; font-weight:600; margin-bottom:6px; }
+  .card .sub{ font-size:13px; color:var(--dim); margin-bottom:26px; }
 
-  /* ---------- Card ---------- */
-  .auth-card{
-    position:relative;
-    width:380px;
-    background: rgba(17,24,39,0.85);
-    backdrop-filter: blur(14px);
-    border:1px solid var(--panel-border);
-    border-radius:16px;
-    padding:34px 32px 30px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-    animation: cardIn .5s ease;
-  }
-  @keyframes cardIn{ from{ opacity:0; transform:translateY(14px) scale(.98); } to{ opacity:1; transform:translateY(0) scale(1); } }
-
-  .brand{ display:flex; flex-direction:column; align-items:center; gap:10px; margin-bottom:26px; }
-  .brand-icon{
-    width:50px; height:50px;
-    display:flex; align-items:center; justify-content:center;
-    background: linear-gradient(135deg, var(--blue), var(--cyan));
-    border-radius:12px;
-    box-shadow: 0 0 24px rgba(59,130,246,0.55);
-    animation: iconPulse 3s ease-in-out infinite;
-  }
-  @keyframes iconPulse{ 0%,100%{ box-shadow:0 0 18px rgba(59,130,246,0.45); } 50%{ box-shadow:0 0 30px rgba(59,130,246,0.75); } }
-  .brand-icon svg{ width:26px; height:26px; fill:#fff; }
-  .brand-name{ font-size:19px; font-weight:700; letter-spacing:.3px; }
-  .brand-sub{ font-size:12px; color:var(--text-dim); }
-
-  /* ---------- Tabs ---------- */
   .tabs{
-    display:flex; background: rgba(255,255,255,0.03);
-    border:1px solid var(--panel-border); border-radius:10px;
-    padding:4px; margin-bottom:24px; position:relative;
+    display:flex; position:relative; padding:4px; margin-bottom:22px;
+    background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:10px;
   }
   .tab-slider{
-    position:absolute; top:4px; bottom:4px; left:4px;
-    width:calc(50% - 4px);
-    background: linear-gradient(135deg, var(--blue), var(--cyan));
-    border-radius:7px;
-    transition: transform .28s cubic-bezier(.4,0,.2,1);
-    box-shadow: 0 2px 10px rgba(59,130,246,0.4);
+    position:absolute; top:4px; bottom:4px; left:4px; width:calc(50% - 4px);
+    background:linear-gradient(135deg,var(--blue),var(--cyan)); border-radius:7px;
+    transition:transform .28s cubic-bezier(.4,0,.2,1);
   }
-  .tabs.register .tab-slider{ transform: translateX(100%); }
+  .tabs.register .tab-slider{ transform:translateX(100%); }
   .tab-btn{
-    flex:1; position:relative; z-index:1;
-    background:none; border:none; padding:9px 0;
-    font-size:13px; font-weight:600; color:var(--text-dim);
-    cursor:pointer; transition: color .25s ease;
+    flex:1; position:relative; z-index:1; background:none; border:none;
+    padding:9px 0; font-size:13px; font-weight:600; color:var(--dim); cursor:pointer;
+    transition:color .25s;
   }
   .tab-btn.active{ color:#fff; }
 
-  /* ---------- Forms ---------- */
-  .form-stack{ position:relative; }
-  form{
-    display:flex; flex-direction:column; gap:16px;
-  }
-  form.hidden{ display:none; }
-
+  form{ display:flex; flex-direction:column; gap:16px; }
+  form.hidden, .hint.hidden{ display:none; }
   .field{ position:relative; }
-  .field label{
-    display:block; font-size:11px; color:var(--text-dim);
-    margin-bottom:6px; letter-spacing:.3px;
-  }
+  .field label{ display:block; font-size:12px; color:var(--dim); margin-bottom:6px; }
   .field input{
-    width:100%; background: rgba(255,255,255,0.03);
-    border:1px solid var(--panel-border);
-    border-radius:8px; padding:11px 12px 11px 38px;
-    color:var(--text); font-size:14px;
-    transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+    width:100%; padding:11px 12px 11px 38px; font-size:14px; color:var(--text);
+    background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:8px;
+    transition:border-color .2s, box-shadow .2s;
   }
-  .field input:focus{
-    outline:none; border-color:var(--cyan);
-    box-shadow: 0 0 0 3px rgba(56,189,248,0.15);
-    background: rgba(56,189,248,0.04);
-  }
-  .field svg{
-    position:absolute; left:12px; top:34px;
-    width:15px; height:15px; fill:var(--text-dim);
-    transition: fill .2s ease;
-  }
-  .field input:focus + svg,
-  .field input:focus ~ svg{ fill: var(--cyan); }
+  .field input:focus{ outline:none; border-color:var(--cyan); box-shadow:0 0 0 3px rgba(56,189,248,.15); }
+  .field svg{ position:absolute; left:12px; top:34px; width:15px; height:15px; fill:var(--dim); }
+  .field input:focus ~ svg{ fill:var(--cyan); }
 
   .submit-btn{
-    margin-top:6px;
-    background: linear-gradient(135deg, var(--blue), var(--cyan));
-    border:none; border-radius:9px;
-    color:#fff; font-size:14px; font-weight:600;
-    padding:12px 0; cursor:pointer;
-    position:relative; overflow:hidden;
-    transition: transform .15s ease, box-shadow .2s ease;
-    box-shadow: 0 6px 20px rgba(59,130,246,0.35);
+    margin-top:4px; padding:12px 0; border:none; border-radius:9px; cursor:pointer;
+    background:linear-gradient(135deg,var(--blue),var(--cyan)); color:#fff;
+    font-size:14px; font-weight:600; box-shadow:0 6px 20px rgba(59,130,246,.35);
+    transition:transform .15s, box-shadow .2s;
   }
-  .submit-btn:hover{ transform: translateY(-1px); box-shadow: 0 8px 24px rgba(59,130,246,0.5); }
-  .submit-btn:active{ transform: translateY(0); }
+  .submit-btn:hover{ transform:translateY(-1px); box-shadow:0 8px 24px rgba(59,130,246,.5); }
+  .submit-btn:focus-visible{ outline:2px solid var(--cyan); outline-offset:2px; }
   .submit-btn:disabled{ opacity:.7; cursor:not-allowed; }
-
   .spinner{
-    width:15px; height:15px; border-radius:50%;
-    border:2px solid rgba(255,255,255,0.4); border-top-color:#fff;
-    display:inline-block; vertical-align:middle; margin-right:8px;
-    animation: spin .7s linear infinite;
-    display:none;
+    display:none; width:15px; height:15px; margin-right:8px; vertical-align:middle;
+    border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%;
+    animation:spin .7s linear infinite;
   }
-  @keyframes spin{ to{ transform: rotate(360deg); } }
   .submit-btn.loading .spinner{ display:inline-block; }
-  .submit-btn.loading .btn-text{ opacity:.85; }
 
-  .msg{
-    font-size:12.5px; border-radius:8px; padding:9px 12px;
-    display:none; align-items:center; gap:8px;
-    animation: msgIn .25s ease;
-  }
-  @keyframes msgIn{ from{ opacity:0; transform:translateY(-4px); } to{ opacity:1; transform:translateY(0); } }
-  .msg.show{ display:flex; }
-  .msg.error{ background: rgba(244,63,94,0.1); color: var(--red); border:1px solid rgba(244,63,94,0.3); }
-  .msg.success{ background: rgba(34,197,94,0.1); color: var(--green); border:1px solid rgba(34,197,94,0.3); }
+  .msg{ display:none; font-size:12.5px; padding:9px 12px; border-radius:8px; }
+  .msg.show{ display:block; }
+  .msg.error{ background:rgba(244,63,94,.1); color:var(--red); border:1px solid rgba(244,63,94,.3); }
+  .msg.success{ background:rgba(34,197,94,.1); color:var(--green); border:1px solid rgba(34,197,94,.3); }
 
-  .switch-hint{
-    text-align:center; font-size:12.5px; color:var(--text-dim); margin-top:20px;
+  .hint{ text-align:center; font-size:12.5px; color:var(--dim); margin-top:20px; }
+  .hint a{ color:var(--cyan); font-weight:600; cursor:pointer; text-decoration:none; }
+  .hint a:hover{ text-decoration:underline; }
+
+  @media (max-width:860px){
+    body{ grid-template-columns:1fr; }
+    .art{ min-height:240px; padding:24px; border-right:none; border-bottom:1px solid var(--line); }
+    .art-copy{ display:none; }
+    .art svg.scene{ opacity:.55; }
   }
-  .switch-hint a{ color:var(--cyan); text-decoration:none; font-weight:600; cursor:pointer; }
-  .switch-hint a:hover{ text-decoration:underline; }
+  @media (prefers-reduced-motion:reduce){
+    .orbit,.node,.ping,.threat{ animation:none; }
+  }
 </style>
 </head>
 <body>
 
-  <div class="grid-bg"></div>
-  <div class="glow-orb"></div>
-  <div class="glow-orb red"></div>
+  <section class="art" aria-hidden="false">
+    <div class="art-brand">
+      <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 2 3 6v6c0 5.25 3.75 9.75 9 11 5.25-1.25 9-5.75 9-11V6l-9-4Zm0 2.2 7 3.1V12c0 4.2-2.9 7.9-7 8.94C7.9 19.9 5 16.2 5 12V7.3l7-3.1Zm-1 5.3v6l5-3-5-3Z"/></svg></div>
+      <span>EdgeGuard AI</span>
+    </div>
 
-  <div class="auth-card">
-    <div class="brand">
-      <div class="brand-icon">
-        <svg viewBox="0 0 24 24"><path d="M12 2 3 6v6c0 5.25 3.75 9.75 9 11 5.25-1.25 9-5.75 9-11V6l-9-4Zm0 2.2 7 3.1V12c0 4.2-2.9 7.9-7 8.94C7.9 19.9 5 16.2 5 12V7.3l7-3.1Zm-1 5.3v6l5-3-5-3Z"/></svg>
+    <svg class="scene" viewBox="0 0 600 700" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Shield protecting connected IoT devices">
+      <defs>
+        <linearGradient id="shieldGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#38bdf8"/>
+        </linearGradient>
+      </defs>
+
+      <circle cx="300" cy="330" r="120" fill="none" stroke="#38bdf8" stroke-opacity=".25" stroke-dasharray="3 7"/>
+      <circle cx="300" cy="330" r="215" fill="none" stroke="#3b82f6" stroke-opacity=".2" stroke-dasharray="3 9"/>
+      <circle cx="300" cy="330" r="300" fill="none" stroke="#3b82f6" stroke-opacity=".1"/>
+
+      <circle class="ping" cx="300" cy="330" r="46" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+      <circle class="ping d2" cx="300" cy="330" r="46" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+
+      <g class="orbit">
+        <line x1="300" y1="330" x2="300" y2="210" stroke="#38bdf8" stroke-opacity=".35"/>
+        <line x1="300" y1="330" x2="404" y2="390" stroke="#38bdf8" stroke-opacity=".35"/>
+        <line x1="300" y1="330" x2="196" y2="390" stroke="#38bdf8" stroke-opacity=".35"/>
+        <g class="node"><circle cx="300" cy="210" r="22" fill="#0f1b33" stroke="#38bdf8"/>
+          <rect x="289" y="203" width="22" height="14" rx="3" fill="none" stroke="#38bdf8" stroke-width="1.5"/><circle cx="300" cy="210" r="3.5" fill="#38bdf8"/></g>
+        <g class="node"><circle cx="404" cy="390" r="22" fill="#0f1b33" stroke="#38bdf8"/>
+          <circle cx="404" cy="388" r="7" fill="none" stroke="#38bdf8" stroke-width="1.5"/><path d="M400 397h8" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/></g>
+        <g class="node"><circle cx="196" cy="390" r="22" fill="#0f1b33" stroke="#38bdf8"/>
+          <path d="M187 396h18M190 396v-9h12v9" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/></g>
+      </g>
+
+      <g class="orbit slow">
+        <line x1="300" y1="330" x2="515" y2="330" stroke="#3b82f6" stroke-opacity=".3"/>
+        <line x1="300" y1="330" x2="130" y2="200" stroke="#3b82f6" stroke-opacity=".3"/>
+        <line x1="300" y1="330" x2="170" y2="500" stroke="#f43f5e" stroke-opacity=".5"/>
+        <g class="node"><circle cx="515" cy="330" r="18" fill="#0f1b33" stroke="#3b82f6"/><path d="M507 330h16M515 322v16" stroke="#3b82f6" stroke-width="1.5" stroke-linecap="round"/></g>
+        <g class="node"><circle cx="130" cy="200" r="18" fill="#0f1b33" stroke="#3b82f6"/><path d="M122 204l5-8 5 5 6-7" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+        <g class="node threat"><circle cx="170" cy="500" r="18" fill="#2a0f1a" stroke="#f43f5e"/><path d="M170 491v11M170 507v1" stroke="#f43f5e" stroke-width="2" stroke-linecap="round"/></g>
+      </g>
+
+      <path d="M300 280l-42 18v32c0 26 18 48 42 56 24-8 42-30 42-56v-32l-42-18Z" fill="url(#shieldGrad)" fill-opacity=".18" stroke="url(#shieldGrad)" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M280 332l14 14 28-30" fill="none" stroke="#e5e9f0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+
+    <div class="art-copy">
+      <h2>Every device on your network, watched in real time.</h2>
+      <p>EdgeGuard AI reads live packets from your IoT devices and flags attacks before they spread.</p>
+    </div>
+  </section>
+
+  <main class="form-side">
+    <div class="card">
+      <h1>Welcome back</h1>
+      <p class="sub">Sign in to open the security dashboard.</p>
+
+      <div class="tabs" id="tabs">
+        <div class="tab-slider"></div>
+        <button class="tab-btn active" id="tabLogin" type="button">Login</button>
+        <button class="tab-btn" id="tabRegister" type="button">Register</button>
       </div>
-      <div class="brand-name">EdgeGuard AI</div>
-      <div class="brand-sub">Network Security Console</div>
-    </div>
 
-    <div class="tabs" id="tabs">
-      <div class="tab-slider"></div>
-      <button class="tab-btn active" id="tabLogin" type="button">Login</button>
-      <button class="tab-btn" id="tabRegister" type="button">Register</button>
-    </div>
-
-    <div class="form-stack">
-      <!-- ---------------- LOGIN ---------------- -->
       <form id="loginForm">
         <div class="msg error" id="loginError"></div>
         <div class="msg success" id="loginSuccess"></div>
-
         <div class="field">
           <label for="loginUsername">Username</label>
           <input type="text" id="loginUsername" autocomplete="username" required>
@@ -217,17 +201,12 @@
           <input type="password" id="loginPassword" autocomplete="current-password" required>
           <svg viewBox="0 0 24 24"><path d="M12 2a4 4 0 0 0-4 4v3H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a4 4 0 0 0-4-4Zm0 2a2 2 0 0 1 2 2v3H10V6a2 2 0 0 1 2-2Z"/></svg>
         </div>
-
-        <button type="submit" class="submit-btn" id="loginBtn">
-          <span class="spinner"></span><span class="btn-text">Sign In</span>
-        </button>
+        <button type="submit" class="submit-btn" id="loginBtn"><span class="spinner"></span>Sign in</button>
       </form>
 
-      <!-- ---------------- REGISTER ---------------- -->
       <form id="registerForm" class="hidden">
         <div class="msg error" id="registerError"></div>
         <div class="msg success" id="registerSuccess"></div>
-
         <div class="field">
           <label for="regUsername">Username</label>
           <input type="text" id="regUsername" autocomplete="username" required>
@@ -239,21 +218,17 @@
           <svg viewBox="0 0 24 24"><path d="M12 2a4 4 0 0 0-4 4v3H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a4 4 0 0 0-4-4Zm0 2a2 2 0 0 1 2 2v3H10V6a2 2 0 0 1 2-2Z"/></svg>
         </div>
         <div class="field">
-          <label for="regConfirm">Confirm Password</label>
+          <label for="regConfirm">Confirm password</label>
           <input type="password" id="regConfirm" autocomplete="new-password" required minlength="6">
           <svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2Z"/></svg>
         </div>
-
-        <button type="submit" class="submit-btn" id="registerBtn">
-          <span class="spinner"></span><span class="btn-text">Create Account</span>
-        </button>
+        <button type="submit" class="submit-btn" id="registerBtn"><span class="spinner"></span>Create account</button>
       </form>
-    </div>
 
-    <div class="switch-hint" id="loginHint">
-      New here? <a id="goRegister">Create an account</a>
+      <div class="hint" id="loginHint">New here? <a id="goRegister">Create an account</a></div>
+      <div class="hint hidden" id="registerHint">Already registered? <a id="goLogin">Sign in</a></div>
     </div>
-  </div>
+  </main>
 
 <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
