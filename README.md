@@ -33,6 +33,8 @@ It provides a web-based dashboard for monitoring network activity and visualizin
 
 ##  Screenshots & Demo
 
+<img width="1916" height="908" alt="Screenshot 2026-11-26 194613" src="https://github.com/user-attachments/assets/b8281470-0bdf-4a05-9eb9-44f71edb4a12" />
+
 ## 🏗️ System Architecture
 
 ```text
