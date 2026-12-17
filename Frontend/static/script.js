@@ -158,30 +158,352 @@ document.addEventListener('DOMContentLoaded', () => {
         if (arr.length > MAX_POINTS) arr.shift();
       }
 
+      // ==========================================
+      // 3. LIVE TRAFFIC FULL SCREEN MODE (ONLY LIVE TRAFFIC)
+      // ==========================================
+      let currentView = 'dashboard';
+      let isLiveFullscreen = false;
+
+      function syncFullscreenUI(active) {
+        isLiveFullscreen = active;
+        document.body.classList.toggle('live-fullscreen', active);
+        const fsText = document.getElementById('liveFullscreenText');
+        if (fsText) {
+          fsText.textContent = active ? 'Exit Full Screen' : 'Full Screen';
+        }
+        setTimeout(() => {
+          if (window.chart) {
+            window.chart.resize();
+            window.chart.update('none');
+          }
+        }, 60);
+      }
+
+      function exitLiveFullscreen() {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+        if (isLiveFullscreen) {
+          syncFullscreenUI(false);
+        }
+      }
+
+      window.toggleLiveFullscreen = function() {
+        if (currentView !== 'livetraffic') return;
+        if (!isLiveFullscreen) {
+          syncFullscreenUI(true);
+          if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(() => {});
+          }
+        } else {
+          exitLiveFullscreen();
+        }
+      };
+
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement && isLiveFullscreen) {
+          syncFullscreenUI(false);
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isLiveFullscreen) {
+          exitLiveFullscreen();
+        }
+      });
+
+      // ==========================================
+      // 4. RULES ENGINE STATUS VIEW (IN-DASHBOARD ONLY)
+      // ==========================================
+      let rulesPollTimer = null;
+
+      function pickFirstNumber(obj, keys, fallback = null) {
+        for (const k of keys) {
+          if (obj && obj[k] !== undefined && obj[k] !== null && !Number.isNaN(Number(obj[k]))) {
+            return Number(obj[k]);
+          }
+        }
+        return fallback;
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatItemset(val) {
+        if (Array.isArray(val)) {
+          return val.map((item) => `<span class="rule-badge">${escapeHtml(item)}</span>`).join(' ');
+        }
+        if (val === undefined || val === null || val === '') return '--';
+        return `<span class="rule-badge">${escapeHtml(val)}</span>`;
+      }
+
+      function extractEngineMetrics(data) {
+        const logged = pickFirstNumber(data, [
+          'transactions_logged', 'attack_transactions', 'attack_transactions_logged',
+          'logged_attack_transactions', 'logged_attacks', 'transaction_count',
+          'total_attack_transactions', 'attack_count', 'logged_count', 'num_transactions'
+        ], 0);
+
+        const minRequired = pickFirstNumber(data, [
+          'min_transactions', 'min_attack_transactions', 'mining_threshold',
+          'min_transactions_for_mining', 'required_transactions', 'threshold'
+        ], null);
+
+        let needed = pickFirstNumber(data, [
+          'transactions_needed', 'needed_for_mining', 'remaining_for_mining',
+          'remaining_transactions', 'more_needed', 'remaining'
+        ], null);
+
+        if (needed === null && minRequired !== null) {
+          needed = Math.max(0, minRequired - logged);
+        }
+        if (needed === null) {
+          needed = 0;
+        }
+
+        const effectiveTarget = minRequired !== null ? minRequired : (logged + needed);
+
+        const rulesArray = Array.isArray(data.rules)
+          ? data.rules
+          : Array.isArray(data.mined_rules)
+            ? data.mined_rules
+            : Array.isArray(data.active_rules)
+              ? data.active_rules
+              : Array.isArray(data.association_rules)
+                ? data.association_rules
+                : [];
+
+        // Match rule.py's exact keys: rules_generated / rules_loaded
+        const rulesCount = pickFirstNumber(data, [
+          'rules_generated', 'rules_loaded', 'rules_count', 'total_rules',
+          'active_rules_count', 'mined_rules_count', 'num_rules'
+        ], rulesArray.length);
+
+        const isReady = Boolean(
+          data.mining_ready ||
+          data.mining_active ||
+          data.is_mined ||
+          rulesCount > 0 ||
+          (effectiveTarget > 0 && needed === 0)
+        );
+
+        return { logged, needed, effectiveTarget, rulesCount, rulesArray, isReady };
+      }
+
+      function flashStatCard(id) {
+        const card = document.getElementById(id);
+        if (!card) return;
+        card.classList.remove('flash');
+        void card.offsetWidth;
+        card.classList.add('flash');
+      }
+
+      function renderRulesStatus(data, animateFlash = false) {
+        const pill = document.getElementById('rules-mining-pill');
+        const updatedEl = document.getElementById('rules-last-updated');
+        const rawJsonEl = document.getElementById('rules-raw-json');
+
+        if (updatedEl) {
+          updatedEl.textContent = new Date().toLocaleTimeString();
+        }
+        if (rawJsonEl) {
+          rawJsonEl.textContent = JSON.stringify(data, null, 2);
+        }
+
+        if (data && data.error) {
+          if (pill) {
+            pill.className = 'status-pill error';
+            pill.textContent = 'Engine Error: ' + data.error;
+          }
+          return;
+        }
+
+        const m = extractEngineMetrics(data || {});
+
+        document.getElementById('rules-tx-logged').textContent = m.logged;
+        const neededEl = document.getElementById('rules-tx-needed');
+        neededEl.textContent = m.needed;
+        neededEl.className = 'stat-value ' + (m.needed === 0 ? 'green' : 'amber');
+        document.getElementById('rules-total-count').textContent = m.rulesCount;
+
+        const thresholdSub = document.getElementById('rules-threshold-sub');
+        if (m.needed === 0 && m.effectiveTarget > 0) {
+          thresholdSub.textContent = `Threshold (${m.effectiveTarget}) reached — Mining Active`;
+        } else if (m.effectiveTarget > 0) {
+          thresholdSub.textContent = `${m.needed} more attack logs needed (Target: ${m.effectiveTarget})`;
+        } else {
+          thresholdSub.textContent = 'Threshold updates automatically from engine';
+        }
+
+        if (animateFlash) {
+          flashStatCard('card-attack-tx');
+          flashStatCard('card-tx-needed');
+          flashStatCard('card-rules-count');
+        }
+
+        if (m.isReady) {
+          pill.className = 'status-pill ready';
+          pill.textContent = m.rulesCount > 0 ? `● Mining Active (${m.rulesCount} rules loaded)` : '● Ready to Mine';
+        } else {
+          pill.className = 'status-pill waiting';
+          pill.textContent = `● Collecting Data (${m.needed} left)`;
+        }
+
+        const pct = m.effectiveTarget > 0
+          ? Math.min(100, Math.round((m.logged / m.effectiveTarget) * 100))
+          : (m.isReady ? 100 : 0);
+
+        const fillEl = document.getElementById('rules-progress-fill');
+        fillEl.style.width = pct + '%';
+        fillEl.classList.toggle('complete', pct >= 100);
+
+        document.getElementById('rules-progress-pct').textContent = pct + '%';
+        document.getElementById('rules-progress-label').textContent = pct >= 100
+          ? 'Minimum attack threshold reached — FP-Growth mining active'
+          : 'Collecting attack transactions before FP-Growth mining starts';
+        document.getElementById('rules-progress-left').textContent = `Logged: ${m.logged}`;
+        document.getElementById('rules-progress-right').textContent = m.effectiveTarget > 0
+          ? `Target: ${m.effectiveTarget} (${m.needed} remaining)`
+          : `Remaining: ${m.needed}`;
+
+        const tbody = document.getElementById('rules-table-body');
+        if (!m.rulesArray.length) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="empty-state">
+                ${m.rulesCount > 0
+                  ? `${m.rulesCount} rules active in engine (detailed rule list not included in status payload).`
+                  : `No rules mined yet. Log ${m.needed > 0 ? m.needed + ' more' : 'more'} attack transactions to trigger FP-Growth mining.`}
+              </td>
+            </tr>`;
+        } else {
+          tbody.innerHTML = m.rulesArray.map((rule, idx) => {
+            if (typeof rule === 'string') {
+              return `
+                <tr>
+                  <td>${idx + 1}</td>
+                  <td colspan="5">${formatItemset(rule)}</td>
+                </tr>`;
+            }
+            const antecedent = rule.antecedents ?? rule.antecedent ?? rule.if ?? rule.pattern ?? rule.lhs ?? '--';
+            const consequent = rule.consequents ?? rule.consequent ?? rule.then ?? rule.prediction ?? rule.rhs ?? '--';
+            const support = rule.support !== undefined ? Number(rule.support).toFixed(3) : '--';
+            const confidence = rule.confidence !== undefined
+              ? (Number(rule.confidence) <= 1 ? (Number(rule.confidence) * 100).toFixed(1) + '%' : Number(rule.confidence).toFixed(2))
+              : '--';
+            const lift = rule.lift !== undefined ? Number(rule.lift).toFixed(2) : '--';
+            return `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>${formatItemset(antecedent)}</td>
+                <td>${formatItemset(consequent)}</td>
+                <td>${escapeHtml(support)}</td>
+                <td><span class="badge safe">${escapeHtml(confidence)}</span></td>
+                <td>${escapeHtml(lift)}</td>
+              </tr>`;
+          }).join('');
+        }
+
+        const kvGrid = document.getElementById('rules-kv-grid');
+        const scalarEntries = Object.entries(data || {}).filter(
+          ([, v]) => v === null || ['string', 'number', 'boolean'].includes(typeof v)
+        );
+        kvGrid.innerHTML = scalarEntries.length
+          ? scalarEntries.map(([k, v]) => `
+              <div class="kv-item">
+                <div class="kv-key">${escapeHtml(k.replace(/_/g, ' '))}</div>
+                <div class="kv-val">${escapeHtml(v)}</div>
+              </div>`).join('')
+          : '<div class="empty-state">No extra scalar fields returned.</div>';
+      }
+
+      window.fetchRulesStatus = async function(animateFlash = false) {
+        try {
+          const res = await fetch('/debug/rules_status', {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          renderRulesStatus(data, animateFlash);
+        } catch (err) {
+          renderRulesStatus({ error: err.message || 'Failed to fetch /debug/rules_status' });
+        }
+      };
+
+      function getChartContainer(chartWrap) {
+        const explicit = document.getElementById('chart-section');
+        if (explicit) return explicit;
+        return chartWrap ? chartWrap.closest('.panel') : null;
+      }
+
       window.switchView = function(view) {
         const btnDashboard = document.getElementById('nav-dashboard');
         const btnLiveTraffic = document.getElementById('nav-livetraffic');
+        const btnRules = document.getElementById('nav-rules');
         const statsSection = document.getElementById('stats-section');
         const tableSection = document.getElementById('table-section');
+        const rulesSection = document.getElementById('rules-section');
         const chartWrap = document.getElementById('chart-wrap-container');
+        const chartContainer = getChartContainer(chartWrap);
+        const fsBtn = document.getElementById('liveFullscreenBtn');
+
+        currentView = view;
+
+        if (view !== 'livetraffic') {
+          exitLiveFullscreen();
+        }
+
+        [btnDashboard, btnLiveTraffic, btnRules].forEach((btn) => {
+          if (btn) btn.classList.remove('active');
+        });
+
+        if (rulesPollTimer) {
+          clearInterval(rulesPollTimer);
+          rulesPollTimer = null;
+        }
 
         if (view === 'livetraffic') {
-            btnDashboard.classList.remove('active');
-            btnLiveTraffic.classList.add('active');
-            statsSection.style.display = 'none';
-            tableSection.style.display = 'none';
-            chartWrap.style.height = 'calc(100vh - 200px)';
+          if (btnLiveTraffic) btnLiveTraffic.classList.add('active');
+          if (statsSection) statsSection.style.display = 'none';
+          if (tableSection) tableSection.style.display = 'none';
+          if (rulesSection) rulesSection.style.display = 'none';
+          if (chartContainer) chartContainer.style.display = '';
+          if (fsBtn) fsBtn.style.display = 'inline-flex';
+          if (chartWrap) chartWrap.style.height = 'calc(100vh - 200px)';
+          if (window.chart) {
             window.chart.options.scales.x.display = true;
-        } else if (view === 'dashboard') {
-            btnLiveTraffic.classList.remove('active');
-            btnDashboard.classList.add('active');
-            statsSection.style.display = '';
-            tableSection.style.display = '';
-            chartWrap.style.height = '230px';
+            window.chart.resize();
+            window.chart.update('none');
+          }
+        } else if (view === 'rules') {
+          if (btnRules) btnRules.classList.add('active');
+          if (statsSection) statsSection.style.display = 'none';
+          if (tableSection) tableSection.style.display = 'none';
+          if (chartContainer) chartContainer.style.display = 'none';
+          if (fsBtn) fsBtn.style.display = 'none';
+          if (rulesSection) rulesSection.style.display = 'block';
+
+          window.fetchRulesStatus(true);
+          rulesPollTimer = setInterval(() => window.fetchRulesStatus(false), 3000);
+        } else {
+          if (btnDashboard) btnDashboard.classList.add('active');
+          if (statsSection) statsSection.style.display = '';
+          if (tableSection) tableSection.style.display = '';
+          if (rulesSection) rulesSection.style.display = 'none';
+          if (chartContainer) chartContainer.style.display = '';
+          if (fsBtn) fsBtn.style.display = 'none';
+          if (chartWrap) chartWrap.style.height = '230px';
+          if (window.chart) {
             window.chart.options.scales.x.display = false;
+            window.chart.resize();
+            window.chart.update('none');
+          }
         }
-        window.chart.resize();
-        window.chart.update('none');
       };
 
       const statBlocked = document.getElementById('statBlocked');
@@ -292,8 +614,6 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       socket.on('attack_prediction', function(data) {
-        // 'probability' ab Risk Engine ka FINAL combined score hai
-        // (DL model + FP-Growth rule match ka weighted combine)
         currentThreatLevel = data.probability || 80;
 
         if(statBlocked) statBlocked.innerText = data.attacks_blocked || 0;

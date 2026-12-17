@@ -217,6 +217,151 @@
   .table-scroll{ max-height:260px; overflow-y:auto; }
   .table-scroll::-webkit-scrollbar{ width:6px; }
   .table-scroll::-webkit-scrollbar-thumb{ background:#243044; border-radius:6px; }
+
+  /* ---------- Rules Engine Status View ---------- */
+  #rules-section { display: none; }
+
+  .rules-toolbar{
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:12px; margin-bottom:16px;
+  }
+  .rules-meta{
+    display:flex; align-items:center; gap:12px;
+    font-size:12px; color:var(--text-dim);
+  }
+  .status-pill{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:4px 10px; border-radius:20px;
+    font-size:11px; font-weight:600; letter-spacing:.3px;
+  }
+  .status-pill.ready{ background:rgba(34,197,94,0.14); color:var(--green); }
+  .status-pill.waiting{ background:rgba(245,158,11,0.14); color:var(--amber); }
+  .status-pill.error{ background:rgba(244,63,94,0.14); color:var(--red); }
+
+  .refresh-btn{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:8px 14px; border-radius:8px;
+    border:1px solid rgba(56,189,248,0.35);
+    background:rgba(56,189,248,0.1);
+    color:var(--cyan); font-size:12px; font-weight:600;
+    cursor:pointer; transition:background .18s ease, transform .15s ease;
+  }
+  .refresh-btn:hover{ background:rgba(56,189,248,0.18); }
+  .refresh-btn:active{ transform:scale(0.97); }
+
+  .stat-value.amber{ color: var(--amber); }
+  .stat-value.green{ color: var(--green); }
+  .stat-sub{ font-size:11px; color:var(--text-dim); margin-top:6px; }
+
+  /* Mining Progress Bar */
+  .progress-header{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:10px; font-size:13px;
+  }
+  .progress-header strong{ color:var(--cyan); font-variant-numeric:tabular-nums; }
+  .progress-track{
+    width:100%; height:10px; border-radius:999px;
+    background:rgba(255,255,255,0.06);
+    border:1px solid var(--panel-border);
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%; width:0%; border-radius:999px;
+    background:linear-gradient(90deg, var(--blue), var(--cyan));
+    box-shadow:0 0 12px rgba(56,189,248,0.45);
+    transition:width .45s ease, background .3s ease;
+  }
+  .progress-fill.complete{
+    background:linear-gradient(90deg, #16a34a, var(--green));
+    box-shadow:0 0 12px rgba(34,197,94,0.45);
+  }
+  .progress-foot{
+    display:flex; justify-content:space-between;
+    margin-top:8px; font-size:12px; color:var(--text-dim);
+  }
+
+  /* Engine Details & JSON Inspector */
+  .kv-grid{
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr));
+    gap:12px; margin-top:12px;
+  }
+  .kv-item{
+    background:rgba(10,14,23,0.65);
+    border:1px solid var(--panel-border);
+    border-radius:8px; padding:12px 14px;
+  }
+  .kv-key{ font-size:11px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.5px; margin-bottom:4px; }
+  .kv-val{ font-size:14px; font-weight:600; color:var(--text); word-break:break-word; }
+
+  .json-box{
+    margin-top:14px; padding:14px; border-radius:8px;
+    background:#070b13; border:1px solid var(--panel-border);
+    color:#93c5fd; font-family:Consolas, Monaco, monospace;
+    font-size:12px; line-height:1.5; max-height:220px;
+    overflow:auto; white-space:pre-wrap;
+  }
+  .empty-state{
+    text-align:center; padding:26px 12px;
+    color:var(--text-dim); font-size:13px;
+  }
+
+
+
+
+  /* ---------- Live Traffic Full Screen Mode (Live Traffic Only) ---------- */
+  .chart-section-header{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:12px; margin:26px 0 12px;
+  }
+  .chart-section-header h2.section-title{ margin:0; }
+
+  .fullscreen-btn{
+    display:none; align-items:center; gap:6px;
+    padding:7px 14px; border-radius:8px;
+    border:1px solid rgba(56,189,248,0.35);
+    background:rgba(56,189,248,0.1);
+    color:var(--cyan); font-size:12px; font-weight:600;
+    cursor:pointer; transition:background .18s ease, transform .15s ease;
+  }
+  .fullscreen-btn svg{ width:14px; height:14px; flex-shrink:0; }
+  .fullscreen-btn:hover{ background:rgba(56,189,248,0.18); }
+  .fullscreen-btn:active{ transform:scale(0.97); }
+
+  body.live-fullscreen .sidebar,
+  body.live-fullscreen .topbar,
+  body.live-fullscreen #stats-section,
+  body.live-fullscreen #table-section,
+  body.live-fullscreen #rules-section{
+    display:none !important;
+  }
+  body.live-fullscreen .main{
+    padding:16px 24px 20px;
+    width:100vw;
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+  }
+  body.live-fullscreen #chart-section{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+  }
+  body.live-fullscreen .chart-section-header{
+    margin:0 0 12px;
+  }
+  body.live-fullscreen #liveChartPanel{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+  }
+  body.live-fullscreen #chart-wrap-container{
+    flex:1;
+    height:auto !important;
+    min-height:0;
+  }
+
 </style>
 </head>
 <body>
@@ -238,6 +383,19 @@
         <svg viewBox="0 0 24 24"><path d="M3 12h4l2-7 4 14 2-7h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         Live Traffic
       </div>
+
+      <!-- Sidebar .nav ke andar (nav-livetraffic ke niche) -->
+<div class="nav-item" id="nav-rules" onclick="switchView('rules')">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+    <path d="M2 17l10 5 10-5"></path>
+    <path d="M2 12l10 5 10-5"></path>
+  </svg>
+  <span>Rules Engine</span>
+</div>
+
+<!-- .main ke andar #table-section ke niche -->
+
 
       <!-- ATTACK START/STOP BUTTON -->
       <button class="attack-toggle-btn" id="attackToggleBtn" type="button">
@@ -292,8 +450,19 @@
     </div>
 
     <div id="chart-section">
-        <h2 class="section-title" id="chart-title">LIVE LINE CHART</h2>
-        <div class="panel">
+        <div class="chart-section-header">
+          <h2 class="section-title" id="chart-title">LIVE LINE CHART</h2>
+          <button type="button" class="fullscreen-btn" id="liveFullscreenBtn" onclick="toggleLiveFullscreen()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <polyline points="9 21 3 21 3 15"></polyline>
+              <line x1="21" y1="3" x2="14" y2="10"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+            <span id="liveFullscreenText">Full Screen</span>
+          </button>
+        </div>
+        <div class="panel" id="liveChartPanel">
           <div class="chart-legend">
             <span><i class="dot" style="background:#3b82f6"></i>Network Traffic</span>
             <span><i class="dot" style="background:#f43f5e"></i>Threat Level</span>
@@ -315,6 +484,105 @@
           </div>
         </div>
     </div>
+
+
+
+    <section id="rules-section">
+  <div class="rules-toolbar">
+    <div class="rules-meta">
+      <span id="rules-mining-pill" class="status-pill waiting">Checking Engine...</span>
+      <span>Last synced: <strong id="rules-last-updated">--</strong></span>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <button type="button" class="refresh-btn" onclick="fetchRulesStatus(true)">
+        ↻ Refresh Now
+      </button>
+    </div>
+  </div>
+
+  <h2 class="section-title">FP-GROWTH ENGINE STATUS</h2>
+  <div class="stats-grid">
+    <div class="stat-card" id="card-attack-tx">
+      <div class="row">
+        <span>Attack Transactions Logged</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </div>
+      <div class="stat-value anomalies" id="rules-tx-logged">0</div>
+      <div class="stat-sub">Total attack records collected for mining</div>
+    </div>
+
+    <div class="stat-card" id="card-tx-needed">
+      <div class="row">
+        <span>Needed to Start Mining</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+      </div>
+      <div class="stat-value amber" id="rules-tx-needed">0</div>
+      <div class="stat-sub" id="rules-threshold-sub">Waiting for threshold info...</div>
+    </div>
+
+    <div class="stat-card" id="card-rules-count">
+      <div class="row">
+        <span>Active Mined Rules</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+        </svg>
+      </div>
+      <div class="stat-value rulematches" id="rules-total-count">0</div>
+      <div class="stat-sub">FP-Growth association rules currently loaded</div>
+    </div>
+  </div>
+
+  <h2 class="section-title">MINING READINESS PROGRESS</h2>
+  <div class="panel">
+    <div class="progress-header">
+      <span id="rules-progress-label">Collecting attack transactions...</span>
+      <strong id="rules-progress-pct">0%</strong>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="rules-progress-fill"></div>
+    </div>
+    <div class="progress-foot">
+      <span id="rules-progress-left">Logged: 0</span>
+      <span id="rules-progress-right">Target: --</span>
+    </div>
+  </div>
+
+  <h2 class="section-title">MINED ASSOCIATION RULES</h2>
+  <div class="panel">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Pattern / Antecedent</th>
+            <th>Consequent / Prediction</th>
+            <th>Support</th>
+            <th>Confidence</th>
+            <th>Lift</th>
+          </tr>
+        </thead>
+        <tbody id="rules-table-body">
+          <tr>
+            <td colspan="6" class="empty-state">Loading rules from /debug/rules_status...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 class="section-title">ENGINE PARAMETERS & RAW PAYLOAD</h2>
+  <div class="panel">
+    <div class="kv-grid" id="rules-kv-grid"></div>
+    <pre class="json-box" id="rules-raw-json">{}</pre>
+  </div>
+</section>
   </main>
 
 <!-- 1. Chart.js & Socket.IO CDN -->

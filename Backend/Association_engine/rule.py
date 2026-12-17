@@ -70,8 +70,8 @@ def discretize_features(feature_dict):
 # ---------------------------------------------------------------------
 # 2. Transaction log — sirf ATTACK-flagged traffic yahan store hota hai
 # ---------------------------------------------------------------------
-MAX_TRANSACTIONS = 20         # kitni recent attack-transactions yaad rakhein
-MIN_TRANSACTIONS_TO_MINE = 120 # itni jama hone tak rules generate nahi honge
+MAX_TRANSACTIONS = 200         # kitni recent attack-transactions yaad rakhein
+MIN_TRANSACTIONS_TO_MINE = 10  # itni jama hone par rules generate honge (pehle 120 tha, bahut der lagti thi)
 
 _transactions = deque(maxlen=MAX_TRANSACTIONS)
 _rules_df = pd.DataFrame()
@@ -159,6 +159,33 @@ def start_periodic_mining(interval_seconds):
     return t
 
 
+def get_engine_status():
+    """Association engine ki transaction aur loaded FP-Growth rule state return karta hai."""
+    with _lock:
+        transactions_logged = len(_transactions)
+        rules_generated = 0 if _rules_df.empty else len(_rules_df)
+        rules_list = []
+        if not _rules_df.empty:
+            for _, row in _rules_df.head(50).iterrows():
+                rules_list.append({
+                    'antecedents': sorted(list(row['antecedents'])),
+                    'consequents': sorted(list(row['consequents'])),
+                    'support': round(float(row['support']), 4),
+                    'confidence': round(float(row['confidence']), 4),
+                    'lift': round(float(row['lift']), 4),
+                })
+
+    return {
+        'transactions_logged': transactions_logged,
+        'transactions_needed': max(0, MIN_TRANSACTIONS_TO_MINE - transactions_logged),
+        'min_transactions': MIN_TRANSACTIONS_TO_MINE,
+        'rules_generated': rules_generated,
+        'rules_loaded': rules_generated,
+        'mining_ready': transactions_logged >= MIN_TRANSACTIONS_TO_MINE,
+        'rules': rules_list,
+    }
+
+
 # ---------------------------------------------------------------------
 # 3. Risk Engine — DL model output + Association Rules ko combine karta hai
 # ---------------------------------------------------------------------
@@ -167,7 +194,7 @@ RULE_WEIGHT = 0.3    # final risk score me rule-match confidence ka weight
 RISK_THRESHOLD = 0.5
 
 
-def compute_risk(dl_label, dl_probability, feature_dict):
+def compute_risk(dl_label, dl_probability, feature_dict, force_log=False):
     """
     Final decision:
       combined_risk = 0.7 * DL_probability + 0.3 * rule_confidence
@@ -192,7 +219,9 @@ def compute_risk(dl_label, dl_probability, feature_dict):
     final_label = "ATTACK" if combined > RISK_THRESHOLD else dl_label
 
     # DL ne jise ATTACK bola, wo future rule-mining ke liye log ho jata hai
-    if dl_label == "ATTACK":
+    # force_log=True: dashboard ke Start button wale simulated attack ko hamesha log karo
+    # (taaki FP-Growth ko transactions milte rahein, chahe model ka label kuch bhi ho)
+    if dl_label == "ATTACK" or force_log:
         log_attack_transaction(feature_dict)
 
     return {
