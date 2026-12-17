@@ -1,0 +1,67 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Environment and secret files
+.env
+.env.*
+*.pem
+*.key
+
+# Flask
+instance/
+.webassets-cache/
+
+# Databases and runtime data
+*.db
+*.sqlite
+*.sqlite3
+*.log
+logs/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Test and coverage output
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+
+# Static analysis and build output
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.pytype/
+build/
+dist/
+*.egg-info/
+
+# TensorFlow training artifacts
+checkpoints/
+logs/
+tb_logs/
+
+# Packet capture files
+*.pcap
+*.pcapng
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE/editor files
+.vscode/
+.idea/
+*.code-workspace
